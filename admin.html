@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VINERVA Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <main class="admin-wrap">
+    <a class="brand" href="index.html"><span>VINERVA</span><small>ADMIN STUDIO</small></a>
+    <section id="loginPanel" class="admin-panel">
+      <h2>Administrator login</h2>
+      <form id="loginForm" class="admin-form">
+        <input class="wide" name="email" type="email" placeholder="Admin email" required>
+        <input class="wide" name="password" type="password" placeholder="Password" required>
+        <button class="button button-dark wide" type="submit">Sign in</button>
+      </form>
+      <p id="loginMessage" class="form-message"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="section-heading"><div><p class="eyebrow">VINERVA MANAGEMENT</p><h2>Admin dashboard</h2></div><button id="logoutButton" class="small-button">Sign out</button></div>
+      <section class="admin-panel">
+        <h2>Add a product</h2>
+        <form id="productForm" class="admin-form">
+          <input name="name" placeholder="Product name" required>
+          <select name="category" required><option value="">Select category</option><option>Jewellery</option><option>Chocolates</option><option>Surprise Boxes</option></select>
+          <input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required>
+          <input name="stock" type="number" min="0" step="1" placeholder="Stock quantity" required>
+          <input name="image_url" type="url" placeholder="Product image URL (optional)">
+          <input name="description" placeholder="Short description">
+          <button class="button button-dark wide" type="submit">Save product</button>
+        </form>
+        <p id="productMessage" class="form-message"></p>
+      </section>
+      <section class="admin-panel"><h2>Products</h2><div id="adminProducts">Loading…</div></section>
+      <section class="admin-panel"><h2>Orders</h2><div id="adminOrders">Loading…</div></section>
+    </section>
+  </main>
+</body>
+</html>
