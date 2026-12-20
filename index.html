@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VINERVA Gift Studio — jewellery, chocolates and thoughtful surprises.">
+  <title>VINERVA Gift Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="announcement">Thoughtful gifts, beautifully wrapped · Welcome to VINERVA</div>
+  <header class="site-header">
+    <a class="brand" href="index.html"><span>VINERVA</span><small>GIFT STUDIO</small></a>
+    <nav class="main-nav">
+      <a href="#shop">Shop</a><a href="#custom">Build a box</a><a href="#about">Our story</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button" id="wishlistButton" aria-label="Wishlist">♡ <span id="wishlistCount">0</span></button>
+      <button class="icon-button" id="cartButton" aria-label="Cart">Bag <span id="cartCount">0</span></button>
+      <a class="admin-link" href="admin.html">Admin</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">A LITTLE LUXURY, A LOT OF LOVE</p>
+        <h1>Every gift tells<br><em>a beautiful story.</em></h1>
+        <p class="hero-text">Discover thoughtful jewellery, sweet treats and surprise boxes made for life's lovely moments.</p>
+        <a class="button button-dark" href="#shop">Explore the collection</a>
+      </div>
+      <div class="hero-art" role="img" aria-label="Elegant gift box and flowers">
+        <div class="hero-stamp">Made<br>to delight</div>
+      </div>
+    </section>
+
+    <section class="section" id="shop">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE VINERVA EDIT</p><h2>Find something lovely</h2></div>
+        <p>Little luxuries for every occasion.</p>
+      </div>
+      <div class="shop-tools">
+        <input id="searchInput" type="search" placeholder="Search gifts, jewellery, chocolates..." aria-label="Search products">
+        <select id="categoryFilter" aria-label="Filter category">
+          <option value="all">All categories</option><option value="Jewellery">Jewellery</option>
+          <option value="Chocolates">Chocolates</option><option value="Surprise Boxes">Surprise Boxes</option>
+        </select>
+      </div>
+      <div id="productGrid" class="product-grid">
+        <p class="muted">Loading the collection…</p>
+      </div>
+    </section>
+
+    <section class="custom-banner" id="custom">
+      <div>
+        <p class="eyebrow">MADE BY YOU, WRAPPED BY US</p>
+        <h2>Create your own<br>VINERVA box.</h2>
+        <p>Choose your favourites and add a personal note to make the moment yours.</p>
+      </div>
+      <form id="customBoxForm" class="custom-form">
+        <label>Choose a box style
+          <select id="boxStyle"><option>Classic keepsake box</option><option>Blush gift hamper</option><option>Celebration box</option></select>
+        </label>
+        <label>Choose your add-ons
+          <select id="boxAddons" multiple size="3">
+            <option value="Mini chocolate pack" data-price="149">Mini chocolate pack — ₹149</option>
+            <option value="Fashion earrings" data-price="249">Fashion earrings — ₹249</option>
+            <option value="Personalised card" data-price="49">Personalised card — ₹49</option>
+          </select>
+        </label>
+        <label>Personal message <textarea id="boxMessage" maxlength="180" placeholder="Write a little note…"></textarea></label>
+        <button class="button button-dark" type="submit">Add custom box to cart</button>
+        <p class="muted small">The box base price is ₹299. Add-ons are priced as shown.</p>
+      </form>
+    </section>
+
+    <section class="section story" id="about">
+      <p class="eyebrow">A NOTE FROM VINERVA</p>
+      <h2>For the moments<br>you want to make memorable.</h2>
+      <p>From a just-because surprise to a milestone celebration, VINERVA brings together thoughtful details that make gifting feel personal.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand brand-light" href="#"><span>VINERVA</span><small>GIFT STUDIO</small></a>
+    <p>Every Gift Tells a Beautiful Story.</p>
+    <p class="small">Amroha / Dhanaura, Uttar Pradesh · Replace this text with your business contact details.</p>
+    <p class="small">© <span id="year"></span> VINERVA Gift Studio. All rights reserved.</p>
+  </footer>
+
+  <dialog id="cartDialog" class="drawer">
+    <div class="drawer-head"><h2>Your bag</h2><button class="close-button" data-close="cartDialog">×</button></div>
+    <div id="cartItems"></div>
+    <div class="cart-total"><strong>Total</strong><strong id="cartTotal">₹0</strong></div>
+    <button id="checkoutButton" class="button button-dark full-width">Continue to checkout</button>
+  </dialog>
+
+  <dialog id="checkoutDialog" class="modal">
+    <button class="close-button modal-close" data-close="checkoutDialog">×</button>
+    <p class="eyebrow">ALMOST YOURS</p><h2>Delivery details</h2>
+    <form id="checkoutForm" class="checkout-form">
+      <label>Full name<input name="customer_name" required autocomplete="name"></label>
+      <label>Mobile number<input name="phone" required inputmode="tel" pattern="[0-9+\-\s]{10,15}"></label>
+      <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+      <label>Full delivery address<textarea name="address" required autocomplete="street-address"></textarea></label>
+      <label>City<input name="city" required value="Dhanaura"></label>
+      <label>PIN code<input name="pincode" required inputmode="numeric" pattern="[0-9]{6}"></label>
+      <label>Order note (optional)<textarea name="note"></textarea></label>
+      <div class="payment-note"><strong>Payment:</strong> After submitting, contact the store to receive UPI payment instructions. An order is not considered paid until the administrator verifies it.</div>
+      <button class="button button-dark full-width" type="submit">Place order request</button>
+    </form>
+    <p id="checkoutMessage" class="form-message" aria-live="polite"></p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
