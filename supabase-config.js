@@ -8,8 +8,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_jsXrPuXQiyo5gLkWeJZTHA_bG8Wfowj";
 if (!window.supabase) console.error("Supabase library did not load.");
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const VINERVA_SETTINGS = {
-  whatsappNumber: "",       // digits with country code, e.g. 919876543210
-  upiId: "",
+  whatsappNumber: "7088443473",       // digits with country code, e.g. 919876543210
+  upiId: "vikastihadiya@oksbi",
   upiQrImageUrl: "",
   businessAddress: "Amroha / Dhanaura, Uttar Pradesh, India",
   mapUrl: "https://maps.google.com/?q=Dhanaura%2C+Uttar+Pradesh"
