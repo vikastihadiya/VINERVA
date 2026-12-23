@@ -1,45 +1,10 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>VINERVA Admin</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="admin.js" defer></script>
-</head>
-<body class="admin-page">
-  <main class="admin-wrap">
-    <a class="brand" href="index.html"><span>VINERVA</span><small>ADMIN STUDIO</small></a>
-    <section id="loginPanel" class="admin-panel">
-      <h2>Administrator login</h2>
-      <form id="loginForm" class="admin-form">
-        <input class="wide" name="email" type="email" placeholder="Admin email" required>
-        <input class="wide" name="password" type="password" placeholder="Password" required>
-        <button class="button button-dark wide" type="submit">Sign in</button>
-      </form>
-      <p id="loginMessage" class="form-message"></p>
-    </section>
-
-    <section id="dashboard" hidden>
-      <div class="section-heading"><div><p class="eyebrow">VINERVA MANAGEMENT</p><h2>Admin dashboard</h2></div><button id="logoutButton" class="small-button">Sign out</button></div>
-      <section class="admin-panel">
-        <h2>Add a product</h2>
-        <form id="productForm" class="admin-form">
-          <input name="name" placeholder="Product name" required>
-          <select name="category" required><option value="">Select category</option><option>Jewellery</option><option>Chocolates</option><option>Surprise Boxes</option></select>
-          <input name="price" type="number" min="1" step="1" placeholder="Price (₹)" required>
-          <input name="stock" type="number" min="0" step="1" placeholder="Stock quantity" required>
-          <input name="image_url" type="url" placeholder="Product image URL (optional)">
-          <input name="description" placeholder="Short description">
-          <button class="button button-dark wide" type="submit">Save product</button>
-        </form>
-        <p id="productMessage" class="form-message"></p>
-      </section>
-      <section class="admin-panel"><h2>Products</h2><div id="adminProducts">Loading…</div></section>
-      <section class="admin-panel"><h2>Orders</h2><div id="adminOrders">Loading…</div></section>
-    </section>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VINERVA Admin</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="admin.js" defer></script></head><body class="admin-page"><main class="admin-wrap"><a class="brand" href="index.html"><span>VINERVA</span><small>ADMIN STUDIO</small></a>
+<section id="loginPanel" class="admin-panel"><h2>Administrator login</h2><form id="loginForm" class="admin-form"><input class="wide" name="email" type="email" placeholder="Admin email" required><input class="wide" name="password" type="password" placeholder="Password" required><button class="button button-dark wide" type="submit">Sign in</button></form><p id="loginMessage" class="form-message"></p></section>
+<section id="dashboard" hidden><div class="section-heading"><div><p class="eyebrow">VINERVA MANAGEMENT</p><h2>Admin dashboard</h2></div><button id="logoutButton" class="small-button">Sign out</button></div>
+<section class="admin-panel"><h2>Add a product</h2><form id="productForm" class="admin-form"><input name="name" placeholder="Product name" required><select name="category" id="adminCategory" required><option value="">Select category</option><option>Jewellery</option><option>Chocolates</option><option>Surprise Boxes</option></select><input name="price" type="number" min="1" placeholder="Price (₹)" required><input name="stock" type="number" min="0" placeholder="Stock quantity" required><input name="description" class="wide" placeholder="Short description"><label class="wide upload-label">Product photos (select up to 7)<input id="productPhotos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="photoPreview" class="photo-preview wide"></div><label class="wide upload-label">Short product videos (MP4 or WebM, up to 2 clips; recommended 15–30 seconds)<input id="productVideos" name="videos" type="file" accept="video/mp4,video/webm" multiple></label><div id="videoPreview" class="photo-preview wide"></div><p class="small muted wide">First photo is the cover image. Select up to 7 photos and 2 short videos. Keep each video under 30 MB for smoother uploads.</p><button class="button button-dark wide" type="submit">Save product, photos and videos</button></form><p id="productMessage" class="form-message"></p></section>
+<section class="admin-panel"><h2>Homepage announcement</h2><p class="small muted">Publish a short update shown in the top announcement strip on your store.</p><form id="announcementForm" class="admin-form"><input class="wide" name="message" maxlength="140" placeholder="e.g. NEW ARRIVALS — Explore our latest gift collection" required><input name="link_text" maxlength="30" placeholder="Optional link text (e.g. Shop now)"><input name="link_url" type="text" placeholder="Optional link (e.g. #shop)"><button class="button button-dark wide" type="submit">Publish announcement</button></form><p id="announcementMessage" class="form-message"></p><button id="clearAnnouncement" class="small-button" type="button">Clear announcement</button></section>
+<section class="admin-panel"><h2>Products</h2><div id="adminProducts">Loading…</div></section>
+<section class="admin-panel"><h2>Orders and delivery</h2><div id="adminOrders">Loading…</div><p class="small muted">When you mark an order Delivered, contact the customer and invite them to leave an honest review. Automated SMS/WhatsApp feedback reminders require a separate messaging integration.</p></section>
+<section class="admin-panel"><h2>Review moderation</h2><div id="adminReviews">Loading…</div></section>
+<section class="admin-panel"><h2>Add an official VINERVA rating</h2><form id="adminReviewForm" class="admin-form"><select name="product_id" id="adminReviewProduct" required><option value="">Select product</option></select><input name="rating" type="number" min="1" max="5" value="5" required><input name="reviewer_name" value="VINERVA Team" required><textarea name="review_text" class="wide" placeholder="Write an honest product note or rating explanation" required></textarea><button class="button button-dark wide" type="submit">Publish official rating</button></form><p id="adminReviewMessage" class="form-message"></p></section>
+</section></main></body></html>
