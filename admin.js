@@ -1,68 +1,23 @@
-document.addEventListener("DOMContentLoaded", async () => {
-  if (!db || SUPABASE_URL.includes("YOUR-PROJECT")) {
-    document.querySelector("#loginMessage").textContent = "Add your Supabase URL and anon key in supabase-config.js first.";
-    return;
-  }
-  document.querySelector("#loginForm").addEventListener("submit", login);
-  document.querySelector("#logoutButton").addEventListener("click", logout);
-  document.querySelector("#productForm").addEventListener("submit", saveProduct);
-  const { data } = await db.auth.getSession();
-  if (data.session) await showDashboard();
-});
+document.addEventListener("DOMContentLoaded",async()=>{if(!db||SUPABASE_URL.includes("YOUR-PROJECT")){msg("#loginMessage","Add your Supabase URL and public anon/publishable key first.");return;}$("#loginForm").addEventListener("submit",login);$("#logoutButton").addEventListener("click",logout);$("#productForm").addEventListener("submit",saveProduct);$("#productPhotos").addEventListener("change",previewPhotos);$("#productVideos").addEventListener("change",previewVideos);$("#announcementForm").addEventListener("submit",saveAnnouncement);$("#clearAnnouncement").addEventListener("click",clearAnnouncement);$("#adminReviewForm").addEventListener("submit",saveAdminReview);const {data}=await db.auth.getSession();if(data.session)await showDashboard();});
+const $=s=>document.querySelector(s);let selectedPhotos=[],selectedVideos=[];
+async function login(e){e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)return msg("#loginMessage",error.message);await showDashboard();}
+async function logout(){await db.auth.signOut();$("#dashboard").hidden=true;$("#loginPanel").hidden=false;}
+async function showDashboard(){const {data:{user}}=await db.auth.getUser();if(!user)return;const {data:allowed,error}=await db.rpc("is_admin");if(error||allowed!==true){await db.auth.signOut();msg("#loginMessage","This account is not authorised as an administrator.");return;}$("#loginPanel").hidden=true;$("#dashboard").hidden=false;await Promise.all([loadAdminProducts(),loadAdminOrders(),loadAdminReviews()]);}
+function previewPhotos(e){selectedPhotos=[...e.target.files].slice(0,7);if(e.target.files.length>7)msg("#productMessage","Only the first 7 selected photos will be uploaded.");$("#photoPreview").innerHTML=selectedPhotos.map((f,i)=>`<div class="preview-tile"><img src="${URL.createObjectURL(f)}" alt="Preview ${i+1}"><span>${i===0?"Cover":`Photo ${i+1}`}</span></div>`).join("");}
+function previewVideos(e){selectedVideos=[...e.target.files].slice(0,2);if(e.target.files.length>2)msg("#productMessage","Only the first 2 selected videos will be uploaded.");for(const f of selectedVideos){if(f.size>30*1024*1024)return msg("#productMessage","Each video must be 30 MB or smaller.");}$("#videoPreview").innerHTML=selectedVideos.map((f,i)=>`<div class="preview-tile"><video src="${URL.createObjectURL(f)}" muted controls playsinline style="width:130px;height:90px;object-fit:cover"></video><span>Video ${i+1}</span></div>`).join("");}
+async function saveProduct(e){e.preventDefault();const f=new FormData(e.currentTarget);const product={name:String(f.get("name")).trim(),category:f.get("category"),price:Number(f.get("price")),stock:Number(f.get("stock")),description:String(f.get("description")||"").trim(),is_active:true};if(!product.name||!Number.isFinite(product.price)||product.price<=0||!Number.isInteger(product.stock)||product.stock<0)return msg("#productMessage","Enter valid product details.");if(!selectedPhotos.length)return msg("#productMessage","Select at least one product photo.");if(selectedVideos.some(v=>v.size>30*1024*1024))return msg("#productMessage","Each video must be 30 MB or smaller.");const {data:p,error}=await db.from("products").insert([product]).select("*").single();if(error)return msg("#productMessage",error.message);const imageRows=[];for(let i=0;i<selectedPhotos.length;i++){const file=selectedPhotos[i];const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const path=`${p.id}/${Date.now()}-${i}.${ext}`;const up=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});if(up.error){console.error(up.error);msg("#productMessage",`Product saved, but photo ${i+1} failed: ${up.error.message}. You can retry by editing/uploading later.`);continue;}const {data:urlData}=db.storage.from("product-images").getPublicUrl(path);imageRows.push({product_id:String(p.id),image_url:urlData.publicUrl,storage_path:path,sort_order:i});}if(imageRows.length){const ir=await db.from("product_images").insert(imageRows);if(ir.error)msg("#productMessage","Photos uploaded, but gallery records failed: "+ir.error.message);}
+const videoRows=[];for(let i=0;i<selectedVideos.length;i++){const file=selectedVideos[i];const ext=(file.name.split(".").pop()||"mp4").toLowerCase();const path=`${p.id}/${Date.now()}-${i}.${ext}`;const up=await db.storage.from("product-videos").upload(path,file,{upsert:false,contentType:file.type});if(up.error){console.error(up.error);msg("#productMessage",`Product/photos saved, but video ${i+1} failed: ${up.error.message}`);continue;}const {data:urlData}=db.storage.from("product-videos").getPublicUrl(path);videoRows.push({product_id:String(p.id),video_url:urlData.publicUrl,storage_path:path,sort_order:i});}
+if(videoRows.length){const vr=await db.from("product_videos").insert(videoRows);if(vr.error)msg("#productMessage","Video uploaded, but gallery records failed: "+vr.error.message);}
+if(!imageRows.length)msg("#productMessage","Product saved, but no photos were uploaded.");else msg("#productMessage",`Product saved with ${imageRows.length} photo(s) and ${videoRows.length} video(s).`);e.currentTarget.reset();selectedPhotos=[];selectedVideos=[];$("#photoPreview").innerHTML="";$("#videoPreview").innerHTML="";await loadAdminProducts();}
+async function loadAdminProducts(){const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});if(error){$("#adminProducts").textContent=error.message;return;}$("#adminProducts").innerHTML=`<table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td><button class="small-button" data-delete="${esc(p.id)}">Delete</button></td></tr>`).join("")}</tbody></table>`;$("#adminReviewProduct").innerHTML='<option value="">Select product</option>'+(data||[]).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));}
+async function deleteProduct(id){if(!confirm("Delete this product?"))return;const {error}=await db.from("products").delete().eq("id",id);if(error)alert(error.message);else await loadAdminProducts();}
+async function loadAdminOrders(){const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);if(error){$("#adminOrders").textContent=error.message;return;}$("#adminOrders").innerHTML=`<table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td>${esc(String(o.id).slice(0,8))}</td><td>${esc(o.customer_name)}<br>${esc(o.phone)}</td><td>${money(o.total_amount)}</td><td>${esc(o.payment_status)}</td><td>${esc(o.order_status)}</td><td><select data-status="${esc(o.id)}"><option value="">Choose</option><option value="confirmed">Confirm</option><option value="packed">Packed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancel</option></select><button class="small-button" data-update="${esc(o.id)}">Save</button><button class="small-button" data-paid="${esc(o.id)}">Verify paid</button></td></tr>`).join("")}</tbody></table>`;document.querySelectorAll("[data-update]").forEach(b=>b.onclick=()=>updateOrder(b.dataset.update));document.querySelectorAll("[data-paid]").forEach(b=>b.onclick=()=>verifyPayment(b.dataset.paid));}
+async function updateOrder(id){const status=document.querySelector(`[data-status="${CSS.escape(id)}"]`).value;if(!status)return alert("Choose a status first.");const {error}=await db.from("orders").update({order_status:status}).eq("id",id);if(error)alert(error.message);else{await loadAdminOrders();if(status==="delivered")alert("Order marked delivered. Please invite the customer to submit feedback.");}}
+async function verifyPayment(id){if(!confirm("Have you independently checked the payment in your bank/UPI account?"))return;const {error}=await db.from("orders").update({payment_status:"paid"}).eq("id",id);if(error)alert(error.message);else await loadAdminOrders();}
+async function loadAdminReviews(){const {data,error}=await db.from("product_reviews").select("*").order("created_at",{ascending:false}).limit(100);if(error){$("#adminReviews").textContent=error.message;return;}$("#adminReviews").innerHTML=(data||[]).length?(data||[]).map(r=>`<div class="review-admin-row"><strong>${esc(r.reviewer_name)}</strong> · ${"★".repeat(Number(r.rating))}<p>${esc(r.review_text)}</p><span class="muted small">Status: ${esc(r.status)}</span> ${r.status!=="approved"?`<button class="small-button" data-approve="${esc(r.id)}">Approve</button>`:""} <button class="small-button" data-reject="${esc(r.id)}">Hide</button></div>`).join(""):"No reviews yet.";document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>moderateReview(b.dataset.approve,"approved"));document.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>moderateReview(b.dataset.reject,"rejected"));}
+async function moderateReview(id,status){const {error}=await db.from("product_reviews").update({status}).eq("id",id);if(error)alert(error.message);else await loadAdminReviews();}
+async function saveAdminReview(e){e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget).entries());const {error}=await db.from("product_reviews").insert([{product_id:String(f.product_id),reviewer_name:f.reviewer_name,rating:Number(f.rating),review_text:f.review_text,status:"approved",is_admin_review:true}]);if(error)return msg("#adminReviewMessage",error.message);msg("#adminReviewMessage","Official rating published.");e.currentTarget.reset();await loadAdminReviews();}
+function msg(s,t){$(s).textContent=t;}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-async function login(event) {
-  event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const { error } = await db.auth.signInWithPassword({email:form.get("email"),password:form.get("password")});
-  if (error) return message("#loginMessage",error.message);
-  await showDashboard();
-}
-async function logout(){await db.auth.signOut();document.querySelector("#dashboard").hidden=true;document.querySelector("#loginPanel").hidden=false;}
-async function showDashboard(){
-  const {data:{user}}=await db.auth.getUser();
-  if(!user){message("#loginMessage","Please sign in.");return;}
-  // Actual authorisation must be enforced by Supabase RLS policies, not by hiding this page.
-  const {data:allowed,error}=await db.rpc("is_admin");
-  if(error || allowed !== true){await db.auth.signOut();message("#loginMessage","This account is not authorised as an administrator.");return;}
-  document.querySelector("#loginPanel").hidden=true;document.querySelector("#dashboard").hidden=false;
-  await Promise.all([loadAdminProducts(),loadAdminOrders()]);
-}
-async function saveProduct(event){
-  event.preventDefault();
-  const form=new FormData(event.currentTarget);
-  const product={name:String(form.get("name")).trim(),category:form.get("category"),price:Number(form.get("price")),stock:Number(form.get("stock")),image_url:String(form.get("image_url")||"").trim()||null,description:String(form.get("description")||"").trim(),is_active:true};
-  if(!product.name || !Number.isFinite(product.price) || product.price<=0 || !Number.isInteger(product.stock) || product.stock<0) return message("#productMessage","Please enter valid product details.");
-  const {error}=await db.from("products").insert([product]);
-  if(error)return message("#productMessage",error.message);
-  event.currentTarget.reset();message("#productMessage","Product saved.");await loadAdminProducts();
-}
-async function loadAdminProducts(){
-  const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
-  if(error){document.querySelector("#adminProducts").textContent=error.message;return;}
-  document.querySelector("#adminProducts").innerHTML=`<table class="admin-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td><button class="small-button" data-delete="${esc(p.id)}">Delete</button></td></tr>`).join("")}</tbody></table>`;
-  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteProduct(b.dataset.delete)));
-}
-async function deleteProduct(id){
-  if(!confirm("Delete this product?"))return;
-  const {error}=await db.from("products").delete().eq("id",id);
-  if(error)alert(error.message);else await loadAdminProducts();
-}
-async function loadAdminOrders(){
-  const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
-  if(error){document.querySelector("#adminOrders").textContent=error.message;return;}
-  document.querySelector("#adminOrders").innerHTML=`<table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td>${esc(String(o.id).slice(0,8))}</td><td>${esc(o.customer_name)}<br>${esc(o.phone)}</td><td>${money(o.total_amount)}</td><td>${esc(o.payment_status)}</td><td>${esc(o.order_status)}</td><td><select data-status="${esc(o.id)}"><option value="">Choose</option><option value="confirmed">Confirm</option><option value="packed">Packed</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancel</option></select><button class="small-button" data-update="${esc(o.id)}">Save</button><button class="small-button" data-paid="${esc(o.id)}">Verify paid</button></td></tr>`).join("")}</tbody></table>`;
-  document.querySelectorAll("[data-update]").forEach(b=>b.addEventListener("click",()=>updateOrder(b.dataset.update)));
-  document.querySelectorAll("[data-paid]").forEach(b=>b.addEventListener("click",()=>verifyPayment(b.dataset.paid)));
-}
-async function updateOrder(id){
-  const status=document.querySelector(`[data-status="${CSS.escape(id)}"]`).value;if(!status)return alert("Choose a status first.");
-  const {error}=await db.from("orders").update({order_status:status}).eq("id",id);
-  if(error)alert(error.message);else await loadAdminOrders();
-}
-async function verifyPayment(id){
-  if(!confirm("Have you independently checked the payment in your UPI/bank account?"))return;
-  const {error}=await db.from("orders").update({payment_status:"paid"}).eq("id",id);
-  if(error)alert(error.message);else await loadAdminOrders();
-}
-function message(selector,text){document.querySelector(selector).textContent=text;}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function saveAnnouncement(e){e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget).entries());const {error:offError}=await db.from("site_announcements").update({is_active:false}).eq("is_active",true);if(offError)return msg("#announcementMessage",offError.message);const {error}=await db.from("site_announcements").insert([{message:String(f.message).trim(),link_text:String(f.link_text||"").trim()||null,link_url:String(f.link_url||"").trim()||null,is_active:true}]);if(error)return msg("#announcementMessage",error.message);msg("#announcementMessage","Announcement published on your homepage.");e.currentTarget.reset();}
+async function clearAnnouncement(){const {error}=await db.from("site_announcements").update({is_active:false}).eq("is_active",true);msg("#announcementMessage",error?error.message:"Homepage announcement cleared.");}
